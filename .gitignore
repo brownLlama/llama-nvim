@@ -1,0 +1,23 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor leftovers
+*.swp
+*.swo
+*~
+*.bak
+*.orig
+.netrwhist
+Session.vim
+tags
+
+# Secrets / local env
+.env
+.env.*
+*.local.lua
+
+# Tool caches
+.luarc.json
+.ruff_cache/
+__pycache__/
