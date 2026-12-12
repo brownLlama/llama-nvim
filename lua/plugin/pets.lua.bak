@@ -1,0 +1,88 @@
+-- Pixel-art pets that walk along the bottom of the screen (needs a terminal with Kitty image support: Rex has it).
+-- One random pet (random animal and colour) at a time: it visits for a random while, leaves, and after a
+-- random break a new random pet arrives. Change the timings below.
+-- :PetsKillAll sends the current pet away early, :PetsHideToggle hides / shows it.
+local timing = { -- seconds, each picked at random between min and max
+	first_arrival = { 3, 10 },
+	visit = { 2 * 60, 5 * 60 },
+	away = { 3 * 60, 10 * 60 },
+}
+local speed = 0.5 -- animation speed: 1 is the plugin's normal (8 frames a second), 0.5 is half as fast
+
+local names = { "Biscuit", "Pixel", "Mochi", "Nibbles", "Pebble", "Waffle", "Noodle", "Sprout", "Bean", "Toast" }
+
+local function random_ms(range)
+	return math.random(range[1], range[2]) * 1000
+end
+
+local function random_pet()
+	local available = require("pets.utils").available_pets -- { dog = { "brown", "black", … }, crab = { "red" }, … }
+	local types = vim.tbl_keys(available)
+	local kind = types[math.random(#types)]
+	local styles = available[kind]
+	return names[math.random(#names)], kind, styles[math.random(#styles)]
+end
+
+-- The plugin leaves a removed pet's images in the terminal's memory; free them so visits don't pile up
+local function free_images(pet)
+	local terminal = require("hologram.terminal")
+	for _, frames in pairs(pet.animation.frames) do
+		for _, image in ipairs(frames) do
+			terminal.send_graphics_command({
+				action = "d",
+				delete_action = "I",
+				image_id = image.transmit_keys.image_id,
+			})
+		end
+	end
+end
+
+return {
+	"giusgad/pets.nvim",
+	event = "VeryLazy",
+	dependencies = { "giusgad/hologram.nvim", "MunifTanjim/nui.nvim" },
+	opts = { speed_multiplier = speed },
+	config = function(_, opts)
+		-- Fix for hologram.nvim: it moves the cursor with ESC[row:colH (colon), which only Kitty accepts;
+		-- Rex needs the standard ESC[row;colH, otherwise every pet is drawn at the top of the screen
+		local terminal = require("hologram.terminal")
+		terminal.move_cursor = function(row, col)
+			terminal.write("\27[s")
+			terminal.write("\27[" .. row .. ";" .. col .. "H")
+		end
+
+		-- Pets walk just above the status line: their window is 10 rows tall and its last row is the
+		-- status line, so start them (image height in whole rows) above that. Images are 88 px tall.
+		local state = require("hologram.state")
+		state.update_cell_size()
+		local image_rows = state.cell_size.y > 0 and math.floor(88 / state.cell_size.y) or 5
+		opts.row = math.max(1, 9 - image_rows)
+
+		local pets = require("pets")
+		pets.setup(opts)
+		math.randomseed(vim.uv.hrtime())
+
+		-- Visit / leave cycle
+		local current -- name of the pet that is visiting now
+		local arrive
+
+		local function leave()
+			local pet = current and pets.pets[current] -- nil if it was already sent away with :PetsKillAll
+			if pet then
+				pets.remove_pet(current)
+				free_images(pet)
+			end
+			current = nil
+			vim.defer_fn(arrive, random_ms(timing.away))
+		end
+
+		arrive = function()
+			local name, kind, style = random_pet()
+			pets.create_pet(name, kind, style)
+			current = name
+			vim.defer_fn(leave, random_ms(timing.visit))
+		end
+
+		vim.defer_fn(arrive, random_ms(timing.first_arrival))
+	end,
+}

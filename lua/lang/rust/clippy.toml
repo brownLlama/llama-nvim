@@ -1,0 +1,9 @@
+# Clippy settings, used by Neovim for Rust projects that have NO clippy.toml / .clippy.toml of their own.
+# The lint levels themselves (which lints are on) are in lua/lang/rust/init.lua.
+# Reference: https://doc.rust-lang.org/clippy/lint_configuration.html
+
+# Tests: unwrap / expect / dbg! / println! are normal there (like the per-file ignores in ruff.toml)
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-dbg-in-tests = true
+allow-print-in-tests = true

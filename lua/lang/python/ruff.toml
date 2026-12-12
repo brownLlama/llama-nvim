@@ -1,0 +1,66 @@
+# Strict Ruff defaults, used by Neovim for Python projects that have NO Ruff config of their own.
+# A project's pyproject.toml [tool.ruff] / ruff.toml / .ruff.toml always wins (team rules first).
+# Rule reference: https://docs.astral.sh/ruff/rules/
+
+line-length = 88         # Black / Ruff standard, the most common in industry
+target-version = "py312" # suggestions stay compatible with Python 3.12+
+
+[format]
+quote-style = "double"
+docstring-code-format = true # also format code examples inside docstrings
+
+[lint]
+# Every rule, plus the docstring-content checks (Args / Returns / Raises / Yields sections),
+# which are still in Ruff's preview, so they're named one by one.
+select = [
+  "ALL",
+  "DOC102",
+  "DOC201",
+  "DOC202",
+  "DOC402",
+  "DOC403",
+  "DOC501",
+  "DOC502",
+]
+preview = true
+explicit-preview-rules = true # no other preview (unstable) rules
+
+ignore = [
+  "COM812", # trailing commas: handled by the formatter (Ruff docs: conflicts with it)
+  "ISC001", # implicit string concat on one line: can conflict with the formatter
+  "CPY001", # copyright header in every file
+  "TD002",  # TODO must name an author
+  "TD003",  # TODO must link an issue
+  "D203",   # blank line before class docstring (contradicts D211)
+  "D213",   # summary on second docstring line (contradicts D212)
+]
+
+# Fix everything that can be fixed safely (unused imports, import order, upgrades…)
+fixable = ["ALL"]
+
+[lint.pydocstyle]
+convention = "google" # Google-style docstrings: Args:, Returns:, Raises:
+
+[lint.mccabe]
+max-complexity = 10 # functions with more branches than this get flagged
+
+[lint.pylint]
+max-args = 5
+max-branches = 12
+max-returns = 6
+max-statements = 50
+
+[lint.flake8-tidy-imports]
+ban-relative-imports = "all" # always `from package.module import x`
+
+[lint.per-file-ignores]
+# (**/ so they match inside any project, not only next to this file)
+# Tests: asserts, magic numbers, private access and missing docs/annotations are normal there
+"**/tests/**/*.py" = ["S101", "PLR2004", "SLF001", "D", "ANN", "INP001", "ARG"]
+"**/test_*.py" = ["S101", "PLR2004", "SLF001", "D", "ANN", "INP001", "ARG"]
+"**/*_test.py" = ["S101", "PLR2004", "SLF001", "D", "ANN", "INP001", "ARG"]
+"**/conftest.py" = ["D", "ANN", "INP001"]
+# Package markers usually only re-export
+"**/__init__.py" = ["D104", "F401"]
+# Stand-alone scripts may print and live outside a package
+"**/scripts/**/*.py" = ["T201", "INP001"]
